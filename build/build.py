@@ -102,7 +102,11 @@ for c in range(1,11):
 ws.merge_cells('E3:G3')
 for c in 'ABCDHIJ':ws.merge_cells(f'{c}3:{c}4')
 ws.row_dimensions[3].height=20;ws.row_dimensions[4].height=28
-def two(a,b):return CellRichText(TextBlock(InlineFont(rFont='Arial',sz=11,b=True),a+'\n'),TextBlock(InlineFont(rFont='Arial',sz=9,color='5B6770'),b))
+import re
+def two(a,b):
+  big=InlineFont(rFont='Arial',sz=11,b=True);mark=InlineFont(rFont='Arial',sz=8,color='5B6770')
+  parts=[TextBlock(mark if p in('‡','§') else big,p) for p in re.split(r'([‡§])',a+'\n') if p]
+  return CellRichText(*parts,TextBlock(InlineFont(rFont='Arial',sz=9,color='5B6770'),b))
 r=5
 for d in office+cons:
   nm,yr,cpu,core,ddr,mx,ig,s,net,nt,sto,dt,idle,hi,src,who,gen=d
@@ -147,7 +151,7 @@ E=lambda s:html.escape(s).replace('\n','<br>')
 prev=None
 def tr(d):
   nm,yr,cpu,core,ddr,mx,ig,s,net,nt,sto,dt,idle,hi,src,who,gen=d
-  t=lambda a,b:f'<b>{E(a)}</b><small>{E(b)}</small>'
+  t=lambda a,b:'<b>'+E(a).replace('‡','<span class=fn>‡</span>').replace('§','<span class=fn>§</span>')+f'</b><small>{E(b)}</small>'
   q=''.join(f'<td class="n" style="background:#{C[st(i,n)]}">{n}<sup>{x}</sup></td>' for i,(n,x) in enumerate(s))
   global prev;sep=' class=sep' if prev not in(None,gen) else '';prev=gen
   return f'<tr{sep}><td class=l>{t(nm,yr)}</td><td class=l>{t(cpu,core)}</td><td style="{BG(ddr)}">{t(ddr,mx)}</td><td class=ig>{E(ig)}<small>{av(ig)}</small></td>{q}<td style="background:#{C[nt]}">{E(net)}</td><td style="background:#{C[dt]}">{E(sto)}</td><td style="background:#{C[it(hi)]}">{E(idle)}</td></tr>'
@@ -159,7 +163,7 @@ header{{display:flex;justify-content:space-between;align-items:center;margin-bot
 table{{width:100%;border-collapse:separate;border-spacing:2px}}th{{background:#263645;color:#fff;padding:8px 6px;font-size:15px}}th.s{{font-size:12px;padding:5px;width:76px}}
 td{{text-align:center;padding:6px 8px;background:#F7F9FA;height:49px}}td.l{{text-align:left;padding-left:12px;white-space:nowrap}}b{{display:block;font-size:16px}}small{{font-size:13px;color:#55626c}}
 .ig small{{display:block}}.best{{display:flex;gap:10px;margin:0 0 16px}}.best div{{flex:1;background:#F0F3F5;border-left:5px solid #263645;padding:9px 14px}}.best b{{font-size:15px}}.best span{{font-size:14px;color:#3b4852}}.by{{margin-top:10px;color:#263645;font-weight:bold}}.sep td{{border-top:3px solid #263645}}
-.n{{font-size:19px;font-weight:bold}}sup{{font-size:13px;vertical-align:3px;line-height:0}}.g td{{height:auto;text-align:left;background:#fff;font-weight:bold;font-size:17px;padding:14px 2px 4px}}p{{margin:5px 0;font-size:13.5px;color:#55626c}}footer{{margin-top:14px}}</style>
+.n{{font-size:19px;font-weight:bold}}sup{{font-size:13px;vertical-align:3px;line-height:0}}.fn{{font-size:11px;font-weight:normal;color:#55626c;vertical-align:4px}}.g td{{height:auto;text-align:left;background:#fff;font-weight:bold;font-size:17px;padding:14px 2px 4px}}p{{margin:5px 0;font-size:13.5px;color:#55626c}}footer{{margin-top:14px}}</style>
 <header><h1>Homelab mini PCs</h1><div>{leg}</div></header><div class=best>{''.join(f'<div><b>Best for: {E(a)}</b><span>{E(c)}</span></div>' for a,c in PICKS)}</div><table><tr><th rowspan=2>Mini PC<th rowspan=2>CPU<th rowspan=2>RAM<th rowspan=2>iGPU<th colspan=3>Typical QSV streams (by iGPU)<th rowspan=2>Network / PCIe<th rowspan=2>Storage<th rowspan=2>Idle power</tr><tr><th class=s>1080p H.264<th class=s>1080p HEVC 8-bit<th class=s>4K H.264</tr>
 <tr class=g><td colspan=10>Office minis, mostly bought used</td></tr>{offrows}<tr class=g><td colspan=10>Consumer and enthusiast minis</td></tr>{consrows}</table>
 <footer>{''.join(f'<p>{E(n)}</p>' for n in NOTES)}<p class=by>Made by DragonDrew · Stream data: quicksync.ktz.me, 2 Dec 2026 · Specs checked December 2026. Corrections welcome.</p></footer>''')
