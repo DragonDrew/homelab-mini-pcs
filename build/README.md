@@ -5,7 +5,8 @@ file rather than the outputs.
 
 ## Requirements
 
-- Python 3.10 or newer, with `pip install openpyxl pillow`
+- Python 3.10 or newer, with `pip install "openpyxl>=3.1" pillow` (3.1 added the
+  rich text the spreadsheet uses)
 - Chrome or Edge (only for the PNG)
 
 ## Rebuild
@@ -17,7 +18,9 @@ python build/build.py     # writes homelab-mini-pcs.xlsx and build/table.html
 python build/render.py    # writes homelab-mini-pcs.png from build/table.html
 ```
 
-Both take an optional output folder, so you can build into a test folder first.
+Both take an optional output folder for the spreadsheet or PNG, so you can check
+them in a test folder first. `build/table.html` is always rewritten in place,
+because `render.py` reads it from there.
 If `render.py` can't find a browser, set `BROWSER` to its path.
 
 ## Where things live
@@ -28,7 +31,8 @@ If `render.py` can't find a browser, set `BROWSER` to its path.
 - **Notes, sources and colour rules:** `NOTES`, `UNC` and the `rows` list for the
   Sources tab, all in `build.py`.
 - **QSV streams:** `igpu.py` maps each benchmarked chip to its iGPU and takes the
-  median of the i5 / Ultra 5 results.
+  median of the i5 / Ultra 5 results. It also counts testers per figure (ignoring
+  case), and a figure from only one tester gets the `*` mark.
 
 ## Benchmark data
 
