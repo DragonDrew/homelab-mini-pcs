@@ -1,4 +1,4 @@
-"""Builds homelab-mini-pcs.xlsx and build/table.html (render.py turns the HTML into the PNG).
+"""Builds homelab-mini-pcs.xlsx, build/table.html and build/table-dark.html (render.py turns the HTML into the PNGs).
 
 Usage: python build/build.py [output folder]   (default: repo root)
 """
@@ -89,7 +89,6 @@ wb=Workbook();ws=wb.active;ws.title='Mini PCs'
 F=lambda **k:Font(name='Arial',**k)
 fill=lambda c:PatternFill('solid',start_color=c,end_color=c)
 FL=lambda k:GradientFill(degree=45,stop=(C['DDR4'],C['DDR5'])) if k==MIX else fill(C[k])
-BG=lambda k:f"background:linear-gradient(135deg,#{C['DDR4']} 50%,#{C['DDR5']} 50%)" if k==MIX else f'background:#{C[k]}'
 thin=Side(style='thin',color='D5DADF');B=Border(left=thin,right=thin,top=thin,bottom=thin)
 ctr=Alignment(horizontal='center',vertical='center',wrap_text=True);lft=Alignment(horizontal='left',vertical='center',wrap_text=True,indent=1)
 ws['A1']='Homelab mini PCs';ws['A1'].font=F(size=18,bold=True);ws.row_dimensions[1].height=44;ws['A1'].alignment=Alignment(vertical='center')
@@ -148,22 +147,29 @@ wb.save(out+'/homelab-mini-pcs.xlsx')
 
 
 E=lambda s:html.escape(s).replace('\n','<br>')
-prev=None
-def tr(d):
-  nm,yr,cpu,core,ddr,mx,ig,s,net,nt,sto,dt,idle,hi,src,who,gen=d
-  t=lambda a,b:'<b>'+E(a).replace('‡','<span class=fn>‡</span>').replace('§','<span class=fn>§</span>')+f'</b><small>{E(b)}</small>'
-  q=''.join(f'<td class="n" style="background:#{C[st(i,n)]}">{n}<sup>{x}</sup></td>' for i,(n,x) in enumerate(s))
-  global prev;sep=' class=sep' if prev not in(None,gen) else '';prev=gen
-  return f'<tr{sep}><td class=l>{t(nm,yr)}</td><td class=l>{t(cpu,core)}</td><td style="{BG(ddr)}">{t(ddr,mx)}</td><td class=ig>{E(ig)}<small>{av(ig)}</small></td>{q}<td style="background:#{C[nt]}">{E(net)}</td><td style="background:#{C[dt]}">{E(sto)}</td><td style="background:#{C[it(hi)]}">{E(idle)}</td></tr>'
-offrows=''.join(map(tr,office));prev=None;consrows=''.join(map(tr,cons))
-leg=''.join(f'<i style="{BG(k)}">{t}</i>' for t,k in LEG)
-open(os.path.join(HERE,'table.html'),'w',encoding='utf-8').write(f'''<!DOCTYPE html><meta charset=utf-8><style>
-*{{box-sizing:border-box}}body{{margin:0;padding:32px 36px;width:1540px;background:#fff;font:15px/1.3 Arial;color:#1c2730}}
+# Page colours. Cell fills reuse the spreadsheet colours in light mode; dark mode uses muted versions with light text.
+LIGHT=dict(fill=C,bg='fff',text='1c2730',th='263645',td='F7F9FA',muted='55626c',best='F0F3F5',bar='263645',span='3b4852',by='263645',sep='263645')
+DARK=dict(fill={G:'1E4D34',Y:'4F4418',O:'5A2F1E',N:'252D35','DDR4':'372C52','DDR5':'1E3A5A'},bg='0F1419',text='E6EBEF',th='26384A',td='182028',muted='9AA8B3',best='182028',bar='6B8FB3',span='B8C3CC',by='9FBFDF',sep='4A6680')
+def page(T,name):
+  K=T['fill']
+  bg=lambda k:f"background:linear-gradient(135deg,#{K['DDR4']} 50%,#{K['DDR5']} 50%)" if k==MIX else f'background:#{K[k]}'
+  prev=[None]
+  def tr(d):
+    nm,yr,cpu,core,ddr,mx,ig,s,net,nt,sto,dt,idle,hi,src,who,gen=d
+    t=lambda a,b:'<b>'+E(a).replace('‡','<span class=fn>‡</span>').replace('§','<span class=fn>§</span>')+f'</b><small>{E(b)}</small>'
+    q=''.join(f'<td class="n" style="background:#{K[st(i,n)]}">{n}<sup>{x}</sup></td>' for i,(n,x) in enumerate(s))
+    sep=' class=sep' if prev[0] not in(None,gen) else '';prev[0]=gen
+    return f'<tr{sep}><td class=l>{t(nm,yr)}</td><td class=l>{t(cpu,core)}</td><td style="{bg(ddr)}">{t(ddr,mx)}</td><td class=ig>{E(ig)}<small>{av(ig)}</small></td>{q}<td style="background:#{K[nt]}">{E(net)}</td><td style="background:#{K[dt]}">{E(sto)}</td><td style="background:#{K[it(hi)]}">{E(idle)}</td></tr>'
+  offrows=''.join(map(tr,office));prev[0]=None;consrows=''.join(map(tr,cons))
+  leg=''.join(f'<i style="{bg(k)}">{t}</i>' for t,k in LEG)
+  open(os.path.join(HERE,name),'w',encoding='utf-8').write(f'''<!DOCTYPE html><meta charset=utf-8><style>
+*{{box-sizing:border-box}}body{{margin:0;padding:32px 36px;width:1540px;background:#{T['bg']};font:15px/1.3 Arial;color:#{T['text']}}}
 header{{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}}h1{{margin:0;font-size:32px}}i{{font-style:normal;font-size:13px;padding:5px 12px;border-radius:4px;margin-left:6px}}
-table{{width:100%;border-collapse:separate;border-spacing:2px}}th{{background:#263645;color:#fff;padding:8px 6px;font-size:15px}}th.s{{font-size:12px;padding:5px;width:76px}}
-td{{text-align:center;padding:6px 8px;background:#F7F9FA;height:49px}}td.l{{text-align:left;padding-left:12px;white-space:nowrap}}b{{display:block;font-size:16px}}small{{font-size:13px;color:#55626c}}
-.ig small{{display:block}}.best{{display:flex;gap:10px;margin:0 0 16px}}.best div{{flex:1;background:#F0F3F5;border-left:5px solid #263645;padding:9px 14px}}.best b{{font-size:15px}}.best span{{font-size:14px;color:#3b4852}}.by{{margin-top:10px;color:#263645;font-weight:bold}}.sep td{{border-top:3px solid #263645}}
-.n{{font-size:19px;font-weight:bold}}sup{{font-size:13px;vertical-align:3px;line-height:0}}.fn{{font-size:11px;font-weight:normal;color:#55626c;vertical-align:4px}}.g td{{height:auto;text-align:left;background:#fff;font-weight:bold;font-size:17px;padding:14px 2px 4px}}p{{margin:5px 0;font-size:13.5px;color:#55626c}}footer{{margin-top:14px}}</style>
+table{{width:100%;border-collapse:separate;border-spacing:2px}}th{{background:#{T['th']};color:#fff;padding:8px 6px;font-size:15px}}th.s{{font-size:12px;padding:5px;width:76px}}
+td{{text-align:center;padding:6px 8px;background:#{T['td']};height:49px}}td.l{{text-align:left;padding-left:12px;white-space:nowrap}}b{{display:block;font-size:16px}}small{{font-size:13px;color:#{T['muted']}}}
+.ig small{{display:block}}.best{{display:flex;gap:10px;margin:0 0 16px}}.best div{{flex:1;background:#{T['best']};border-left:5px solid #{T['bar']};padding:9px 14px}}.best b{{font-size:15px}}.best span{{font-size:14px;color:#{T['span']}}}.by{{margin-top:10px;color:#{T['by']};font-weight:bold}}.sep td{{border-top:3px solid #{T['sep']}}}
+.n{{font-size:19px;font-weight:bold}}sup{{font-size:13px;vertical-align:3px;line-height:0}}.fn{{font-size:11px;font-weight:normal;color:#{T['muted']};vertical-align:4px}}.g td{{height:auto;text-align:left;background:#{T['bg']};font-weight:bold;font-size:17px;padding:14px 2px 4px}}p{{margin:5px 0;font-size:13.5px;color:#{T['muted']}}}footer{{margin-top:14px}}</style>
 <header><h1>Homelab mini PCs</h1><div>{leg}</div></header><div class=best>{''.join(f'<div><b>Best for: {E(a)}</b><span>{E(c)}</span></div>' for a,c in PICKS)}</div><table><tr><th rowspan=2>Mini PC<th rowspan=2>CPU<th rowspan=2>RAM<th rowspan=2>iGPU<th colspan=3>Typical QSV streams (by iGPU)<th rowspan=2>Network / PCIe<th rowspan=2>Storage<th rowspan=2>Idle power</tr><tr><th class=s>1080p H.264<th class=s>1080p HEVC 8-bit<th class=s>4K H.264</tr>
 <tr class=g><td colspan=10>Office minis, mostly bought used</td></tr>{offrows}<tr class=g><td colspan=10>Consumer and enthusiast minis</td></tr>{consrows}</table>
 <footer>{''.join(f'<p>{E(n)}</p>' for n in NOTES)}<p class=by>Made by DragonDrew · Stream data: quicksync.ktz.me, 2 Dec 2026 · Specs checked December 2026. Corrections welcome.</p></footer>''')
+page(LIGHT,'table.html');page(DARK,'table-dark.html')

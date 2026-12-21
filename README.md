@@ -4,7 +4,12 @@ A one-page comparison of mini PCs commonly used in homelabs: used Lenovo Tiny,
 HP Mini and Dell Micro (7th gen to Core Ultra), N100/N150/N305 boxes, the
 Minisforum MS-01 and ASUS NUCs.
 
-![Homelab mini PC comparison](homelab-mini-pcs.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="homelab-mini-pcs-light.png">
+  <img alt="Homelab mini PC comparison" src="homelab-mini-pcs.png">
+</picture>
+
+Image in [dark](homelab-mini-pcs.png) or [light](homelab-mini-pcs-light.png).
 
 **Spreadsheet with full sources:** [homelab-mini-pcs.xlsx](homelab-mini-pcs.xlsx)
 (the Sources tab lists where each figure came from)

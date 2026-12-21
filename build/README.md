@@ -14,13 +14,13 @@ file rather than the outputs.
 From the repo root:
 
 ```
-python build/build.py     # writes homelab-mini-pcs.xlsx and build/table.html
-python build/render.py    # writes homelab-mini-pcs.png from build/table.html
+python build/build.py     # writes homelab-mini-pcs.xlsx, build/table.html and build/table-dark.html
+python build/render.py    # writes homelab-mini-pcs.png (dark) and homelab-mini-pcs-light.png
 ```
 
-Both take an optional output folder for the spreadsheet or PNG, so you can check
-them in a test folder first. `build/table.html` is always rewritten in place,
-because `render.py` reads it from there.
+Both take an optional output folder for the spreadsheet or PNGs, so you can check
+them in a test folder first. The two HTML files are always rewritten in place,
+because `render.py` reads them from there.
 If `render.py` can't find a browser, set `BROWSER` to its path.
 
 ## Where things live
@@ -30,6 +30,8 @@ If `render.py` can't find a browser, set `BROWSER` to its path.
   network, storage, then idle power and its source if known.
 - **Notes, sources and colour rules:** `NOTES`, `UNC` and the `rows` list for the
   Sources tab, all in `build.py`.
+- **Colours:** `C` holds the spreadsheet and light image colours; `DARK` (the main
+  image) and `LIGHT` set the page colours for each image.
 - **QSV streams:** `igpu.py` maps each benchmarked chip to its iGPU and takes the
   median of the i5 / Ultra 5 results. It also counts testers per figure (ignoring
   case), and a figure from only one tester gets the `*` mark.
