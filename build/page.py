@@ -18,8 +18,10 @@ LIGHT = dict(bg='#FFFFFF', panel='#F2F3F5', line='#D5D8DD', text='#1E1F22', mute
 TITLE = 'Homelab Mini PCs: Which One Do You Need?'
 REPO = 'github.com/DragonDrew/homelab-mini-pcs'
 SUBTITLE = 'Corrections welcome. The spreadsheet and the source for every figure are in the repo.'
-SOURCE = ('Made by DragonDrew (CC BY 4.0). Stream data: quicksync.ktz.me by ironicbadger, 2 Dec 2026. '
-          'Specs checked December 2026.')
+STREAM_DATE = '2 Dec 2026'     # date of the benchmark snapshot in data/
+SPECS_DATE = 'December 2026'  # when the specs were last checked
+SOURCE = (f'Made by DragonDrew (CC BY 4.0). Stream data: quicksync.ktz.me by ironicbadger, {STREAM_DATE}. '
+          f'Specs checked {SPECS_DATE}.')
 STREAMS = ('H.264', 'HEVC', '4K')
 GEN = {'U1': 'Ultra 1', 'U2': 'Ultra 2'}
 
@@ -65,7 +67,7 @@ def models(rows, av1, sold):
             out.append(dict(
                 name=n, year=yr, cpu=cpu, cores=cores, gen=GEN.get(gen, f'{gen}th' if isinstance(gen, int) else gen),
                 ram=('DDR4/5' if ' or ' in ddr else ddr) + ', ' + ram, mixed=' or ' in ddr,
-                graphics=f'{ig}, {av1(ig).replace("No AV1", "no AV1")}',
+                igpu=ig, av1=av1(ig), graphics=f'{ig}, {av1(ig).replace("No AV1", "no AV1")}',
                 streams=[f'{v}{mark}' for v, mark in streams], net=main, netsub=sub,
                 storage=sto.replace('\n', ' '), idle=idle if n in tested else 'No test',
                 sold=f'Sold with {sold[n]}' if n in sold else ''))

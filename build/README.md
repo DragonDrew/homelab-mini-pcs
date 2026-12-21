@@ -40,6 +40,11 @@ If `render.py` can't find a browser, set `BROWSER` to its path.
   `LIGHT` the light copy. Its notes are shorter versions of the spreadsheet's, so
   update both. The images give each model its own row, and an idle figure stays
   only with the model that was measured.
+- **Dates:** `STREAM_DATE` and `SPECS_DATE` in `page.py`, used in the images and
+  the spreadsheet.
+- **Page data tab:** the last tab of the spreadsheet, one row per model in plain
+  text. The [homelab.place page](https://homelab.place/embed/minipc/) is built from
+  it and the Sources tab, so keep the column names.
 - **Image font:** Inter, in `fonts/` (SIL Open Font License).
 - **QSV streams:** `igpu.py` maps each benchmarked chip to its iGPU and takes the
   median of the i5 / Ultra 5 results. It also counts testers per figure (ignoring
@@ -55,5 +60,5 @@ under the MIT licence; see `data/quicksync-LICENSE.txt`.
 
 To use newer results, download
 `https://pub-c66d7559b64a430ca682a4bd624f04d8.r2.dev/benchmarks.json` (the file
-the site loads) into `data/`, point `DATA` in `build.py` at it, and update the
-dates in the footer.
+the site loads) into `data/`, point `DATA` in `build.py` at it, and update
+`STREAM_DATE` in `page.py`.
