@@ -2,7 +2,8 @@
 
 Usage: python build/build.py [output folder]   (default: repo root)
 """
-import sys,os,html
+import sys,os
+import page
 from openpyxl import Workbook
 from openpyxl.styles import Font,PatternFill,GradientFill,Alignment,Border,Side
 from openpyxl.cell.rich_text import CellRichText,TextBlock
@@ -26,8 +27,15 @@ d2=('1× M.2\n+ 2.5"',Y);d2p=('1× M.2\n+ 2.5" or PCIe',Y);d3=('2× M.2\n+ 2.5"'
 AV={'HD 630':'No AV1','UHD 630':'No AV1','Intel Graphics (3 Xe)':'AV1 decode + encode','Arc (7 Xe)':'AV1 decode + encode','Arc 140T (8 Xe)':'AV1 decode + encode'}
 av=lambda g:AV.get(g,'AV1 decode')
 KEY=lambda g:'UHD (24 EU)' if g=='Intel Graphics (24 EU)' else g
-MK=['Lenovo M710q / M910q', 'HP EliteDesk 800 G3 Mini', 'Dell OptiPlex 7050 Micro', 'Lenovo M720q / M920q', 'HP EliteDesk 800 G5 Mini', 'Dell OptiPlex 3070 / 7070 Micro', 'Lenovo M70q Gen 2', 'Lenovo M90q Gen 2', 'Dell OptiPlex 7090 Micro', 'HP Pro Mini 400 G9', 'HP Elite Mini 600 G9', 'HP Elite Mini 800 G9', 'Dell OptiPlex 7010 Micro', 'Dell OptiPlex 7010 Micro Plus', 'Dell OptiPlex 7020 Micro / Micro Plus', 'Lenovo M70q Gen 5', 'Lenovo M90q Gen 5', 'Minisforum MS-01 (i5)', 'Minisforum MS-01 (i9)', 'ASUS NUC 14 Pro (tall)', 'ASUS NUC 15 Pro']
-MKN=lambda nm:'\n'.join(l+' ‡' if l in MK else l for l in nm.split('\n'))
+# Models sold with more than one CPU generation: ‡ in the spreadsheet, "Sold with ..." in the images
+SOLD={'Lenovo M710q / M910q':'6th–7th gen','HP EliteDesk 800 G3 Mini':'6th–7th gen','Dell OptiPlex 7050 Micro':'6th–7th gen',
+'Lenovo M720q / M920q':'8th–9th gen','HP EliteDesk 800 G5 Mini':'8th–9th gen','Dell OptiPlex 3070 / 7070 Micro':'8th–9th gen',
+'Lenovo M70q Gen 2':'10th–11th gen','Lenovo M90q Gen 2':'10th–11th gen','Dell OptiPlex 7090 Micro':'10th–11th gen',
+'HP Pro Mini 400 G9':'12th–14th gen','HP Elite Mini 600 G9':'12th–13th gen','HP Elite Mini 800 G9':'12th–14th gen',
+'Dell OptiPlex 7010 Micro':'12th–13th gen','Dell OptiPlex 7010 Micro Plus':'12th–13th gen','Dell OptiPlex 7020 Micro / Micro Plus':'12th or 14th gen (Micro Plus: 14th only)',
+'Lenovo M70q Gen 5':'13th–14th gen','Lenovo M90q Gen 5':'13th–14th gen','Minisforum MS-01 (i5)':'12th–13th gen','Minisforum MS-01 (i9)':'12th–13th gen',
+'ASUS NUC 14 Pro (tall)':'Core Ultra or Core 3 100U','ASUS NUC 15 Pro':'Core Ultra or non-Ultra Core'}
+MKN=lambda nm:'\n'.join(l+' ‡' if l in SOLD else l for l in nm.split('\n'))
 def R(gen,nm,yr,cpu,ram,ig,net,sto,idle=NT,hi=None,src='',who=''):return (MKN(nm),yr,*cpu,*ram,ig,[(n,('+' if n==10 else '')+('*' if ONE[KEY(ig)][i]==1 else '')) for i,n in enumerate(S[KEY(ig)])],*net,*sto,idle,hi,src,who,gen)
 h,x='UHD 630','UHD 770'
 P=STH
@@ -72,7 +80,6 @@ R('U2','ASUS NUC 15 Pro','2025',('Ultra 7 255H','16C / 16T (6P + 8E + 2LP), 5.1 
 ]
 C={G:'C6E9CF',Y:'FFF0B8',O:'FAD4C0',N:'ECEFF1','DDR4':'E4DAF5','DDR5':'CFE3FA'}
 TH=[(9,6),(5,3),(4,2)]  # (green>=, yellow>=)
-st=lambda i,n:G if n>=TH[i][0] else Y if n>=TH[i][1] else O
 it=lambda h:N if h is None else G if h<=12 else Y if h<=20 else O
 PICKS=[('Cheap starter','HP EliteDesk 800 G4 Mini'),('Cheap with a PCIe slot','Lenovo M720q / M920q'),('All-rounder','HP Elite Mini 800 G9 or Lenovo M90q Gen 3'),('Low-power router','CWWK / Topton N305')]
 UNC='''the M90q Gen 2 PCIe 3.0 x8 slot, and the PCIe card taking the 2.5-inch bay on the M90q Gen 2 to Gen 4 (Lenovo states this only for Gen 1). AV1 support on N-series and Core Ultra, and EU / Xe core counts, are from third-party sources.'''
@@ -145,31 +152,8 @@ for i,(a,b) in enumerate(rows,1):
 w2.column_dimensions['A'].width=32;w2.column_dimensions['B'].width=110
 wb.save(out+'/homelab-mini-pcs.xlsx')
 
-
-E=lambda s:html.escape(s).replace('\n','<br>')
-# Page colours. Cell fills reuse the spreadsheet colours in light mode; dark mode uses muted versions with light text.
-LIGHT=dict(fill=C,bg='fff',text='1c2730',th='263645',td='F7F9FA',muted='55626c',best='F0F3F5',bar='263645',span='3b4852',by='263645',sep='263645')
-DARK=dict(fill={G:'1E4D34',Y:'4F4418',O:'5A2F1E',N:'252D35','DDR4':'372C52','DDR5':'1E3A5A'},bg='0F1419',text='E6EBEF',th='26384A',td='182028',muted='9AA8B3',best='182028',bar='6B8FB3',span='B8C3CC',by='9FBFDF',sep='4A6680')
-def page(T,name):
-  K=T['fill']
-  bg=lambda k:f"background:linear-gradient(135deg,#{K['DDR4']} 50%,#{K['DDR5']} 50%)" if k==MIX else f'background:#{K[k]}'
-  prev=[None]
-  def tr(d):
-    nm,yr,cpu,core,ddr,mx,ig,s,net,nt,sto,dt,idle,hi,src,who,gen=d
-    t=lambda a,b:'<b>'+E(a).replace('‡','<span class=fn>‡</span>').replace('§','<span class=fn>§</span>')+f'</b><small>{E(b)}</small>'
-    q=''.join(f'<td class="n" style="background:#{K[st(i,n)]}">{n}<sup>{x}</sup></td>' for i,(n,x) in enumerate(s))
-    sep=' class=sep' if prev[0] not in(None,gen) else '';prev[0]=gen
-    return f'<tr{sep}><td class=l>{t(nm,yr)}</td><td class=l>{t(cpu,core)}</td><td style="{bg(ddr)}">{t(ddr,mx)}</td><td class=ig>{E(ig)}<small>{av(ig)}</small></td>{q}<td style="background:#{K[nt]}">{E(net)}</td><td style="background:#{K[dt]}">{E(sto)}</td><td style="background:#{K[it(hi)]}">{E(idle)}</td></tr>'
-  offrows=''.join(map(tr,office));prev[0]=None;consrows=''.join(map(tr,cons))
-  leg=''.join(f'<i style="{bg(k)}">{t}</i>' for t,k in LEG)
-  open(os.path.join(HERE,name),'w',encoding='utf-8').write(f'''<!DOCTYPE html><meta charset=utf-8><style>
-*{{box-sizing:border-box}}body{{margin:0;padding:32px 36px;width:1540px;background:#{T['bg']};font:15px/1.3 Arial;color:#{T['text']}}}
-header{{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}}h1{{margin:0;font-size:32px}}i{{font-style:normal;font-size:13px;padding:5px 12px;border-radius:4px;margin-left:6px}}
-table{{width:100%;border-collapse:separate;border-spacing:2px}}th{{background:#{T['th']};color:#fff;padding:8px 6px;font-size:15px}}th.s{{font-size:12px;padding:5px;width:76px}}
-td{{text-align:center;padding:6px 8px;background:#{T['td']};height:49px}}td.l{{text-align:left;padding-left:12px;white-space:nowrap}}b{{display:block;font-size:16px}}small{{font-size:13px;color:#{T['muted']}}}
-.ig small{{display:block}}.best{{display:flex;gap:10px;margin:0 0 16px}}.best div{{flex:1;background:#{T['best']};border-left:5px solid #{T['bar']};padding:9px 14px}}.best b{{font-size:15px}}.best span{{font-size:14px;color:#{T['span']}}}.by{{margin-top:10px;color:#{T['by']};font-weight:bold}}.sep td{{border-top:3px solid #{T['sep']}}}
-.n{{font-size:19px;font-weight:bold}}sup{{font-size:13px;vertical-align:3px;line-height:0}}.fn{{font-size:11px;font-weight:normal;color:#{T['muted']};vertical-align:4px}}.g td{{height:auto;text-align:left;background:#{T['bg']};font-weight:bold;font-size:17px;padding:14px 2px 4px}}p{{margin:5px 0;font-size:13.5px;color:#{T['muted']}}}footer{{margin-top:14px}}</style>
-<header><h1>Homelab mini PCs</h1><div>{leg}</div></header><div class=best>{''.join(f'<div><b>Best for: {E(a)}</b><span>{E(c)}</span></div>' for a,c in PICKS)}</div><table><tr><th rowspan=2>Mini PC<th rowspan=2>CPU<th rowspan=2>RAM<th rowspan=2>iGPU<th colspan=3>Typical QSV streams (by iGPU)<th rowspan=2>Network / PCIe<th rowspan=2>Storage<th rowspan=2>Idle power</tr><tr><th class=s>1080p H.264<th class=s>1080p HEVC 8-bit<th class=s>4K H.264</tr>
-<tr class=g><td colspan=10>Office minis, mostly bought used</td></tr>{offrows}<tr class=g><td colspan=10>Consumer and enthusiast minis</td></tr>{consrows}</table>
-<footer>{''.join(f'<p>{E(n)}</p>' for n in NOTES)}<p class=by>Made by DragonDrew · Stream data: quicksync.ktz.me, 2 Dec 2026 · Specs checked December 2026. Corrections welcome.</p></footer>''')
-page(LIGHT,'table.html');page(DARK,'table-dark.html')
+# ---- images
+WANTS=[('a cheap starter',['HP EliteDesk 800 G4 Mini']),('a cheap one with a PCIe slot',['Lenovo M720q / M920q']),('an all-rounder',['HP Elite Mini 800 G9','Lenovo M90q Gen 3']),('a low-power router',['CWWK / Topton N305'])]
+# Pink heading each consumer model goes under in the images
+SECTION={'Beelink EQ12':'Low-power','Beelink EQ14':'Low-power','CWWK / Topton N305 router':'Low-power','Minisforum MS-01 (i5)':'Workstation','Minisforum MS-01 (i9)':'Workstation','ASUS NUC 14 Pro (tall)':'NUC','ASUS NUC 15 Pro':'NUC'}
+for theme,name in((page.LIGHT,'table.html'),(page.DARK,'table-dark.html')):page.write(theme,name,office,cons,WANTS,av,SOLD,SECTION)

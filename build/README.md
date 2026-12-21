@@ -28,10 +28,19 @@ If `render.py` can't find a browser, set `BROWSER` to its path.
 - **Models and specs:** the `office` and `cons` lists in `build.py`. Each `R(...)`
   call is one row: CPU generation or iGPU key, name, year, CPU, RAM, iGPU,
   network, storage, then idle power and its source if known.
-- **Notes, sources and colour rules:** `NOTES`, `UNC` and the `rows` list for the
-  Sources tab, all in `build.py`.
-- **Colours:** `C` holds the spreadsheet and light image colours; `DARK` (the main
-  image) and `LIGHT` set the page colours for each image.
+- **Consumer model headings:** `SECTION` in `build.py` sets the heading each
+  consumer model goes under in the images. The build stops if one is missing.
+- **Models sold with several CPU generations:** `SOLD` in `build.py`. It adds the
+  ‡ in the spreadsheet and the "Sold with" line in the images.
+- **Recommendations:** `PICKS` (spreadsheet) and `WANTS` (images) in `build.py`.
+  Change both together.
+- **Spreadsheet notes, sources and colour rules:** `NOTES`, `UNC` and the `rows`
+  list for the Sources tab, all in `build.py`. `C` holds the cell colours.
+- **Image layout, notes and colours:** `page.py`. `DARK` is the main image and
+  `LIGHT` the light copy. Its notes are shorter versions of the spreadsheet's, so
+  update both. The images give each model its own row, and an idle figure stays
+  only with the model that was measured.
+- **Image font:** Inter, in `fonts/` (SIL Open Font License).
 - **QSV streams:** `igpu.py` maps each benchmarked chip to its iGPU and takes the
   median of the i5 / Ultra 5 results. It also counts testers per figure (ignoring
   case), and a figure from only one tester gets the `*` mark.

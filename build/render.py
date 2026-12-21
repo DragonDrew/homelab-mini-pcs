@@ -13,11 +13,14 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+from page import WIDTH
+
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent
 PAGES = [("table-dark.html", "homelab-mini-pcs.png"), ("table.html", "homelab-mini-pcs-light.png")]
-WIDTH = 1540  # CSS pixels; matches the body width in build.py
-SCALE = 2     # output is 2x for sharp text
+SCALE = 1.5   # output pixels per CSS pixel, for sharp text
+HEIGHT = 6000 # CSS pixels; must be taller than the page, the rest is trimmed
+MARGIN = 44   # CSS pixels below the last line; matches the page padding
 
 
 def find_browser():
@@ -43,15 +46,17 @@ def render(browser, html, png):
         subprocess.run(
             [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
              f"--user-data-dir={tmp}", f"--force-device-scale-factor={SCALE}",
-             f"--window-size={WIDTH},3000", f"--screenshot={shot}", html.as_uri()],
+             f"--window-size={WIDTH},{HEIGHT}", f"--screenshot={shot}", html.as_uri()],
             check=True, capture_output=True,
         )
         img = Image.open(shot).convert("RGB")
-        # Trim the empty space below the table, keeping a small margin.
+        # Trim the empty space below the page, keeping a small margin.
         # The top-left pixel is the page background, light or dark.
         bg = Image.new("RGB", img.size, img.getpixel((0, 0)))
         box = ImageChops.difference(img, bg).getbbox()
-        img.crop((0, 0, img.width, box[3] + 32 * SCALE)).save(png)
+        if box[3] == img.height:
+            sys.exit(f"{html.name} is taller than HEIGHT in render.py. Raise it.")
+        img.crop((0, 0, img.width, box[3] + round(MARGIN * SCALE))).save(png)
     print(f"Wrote {png}")
 
 
